@@ -1,0 +1,6 @@
+{
+  "name": "PhishDesk",
+  "description": "Campus scam reporting, rule-based and AI-assisted message analysis, link clustering, reviewer verdicts, and public scam alert board for students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

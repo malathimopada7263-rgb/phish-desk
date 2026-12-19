@@ -1,0 +1,364 @@
+{
+  "entities": {
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Marker document granting reviewer and administrator access to an authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": ["uid"]
+    },
+    "ScamReport": {
+      "title": "ScamReport",
+      "description": "A suspicious message or link report submitted by a verified student account.",
+      "type": "object",
+      "properties": {
+        "reporterId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["internship", "fee", "scholarship", "account", "housing", "other"]
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["email", "sms", "whatsapp", "social", "web"]
+        },
+        "senderHandle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "messageText": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "rawUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "normalizedUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "domain": {
+          "type": "string",
+          "maxLength": 253
+        },
+        "clusterId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]+)$"
+        },
+        "screenshotUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "warningRuleIds": {
+          "type": "array",
+          "description": "Up to 15 deterministic rule IDs matched against the message or link."
+        },
+        "warningCount": {
+          "type": "integer"
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"]
+        },
+        "aiSummary": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "aiVerdict": {
+          "type": "string",
+          "enum": ["", "safe", "suspicious", "scam"]
+        },
+        "aiRiskLevel": {
+          "type": "string",
+          "enum": ["", "low", "medium", "high", "critical"]
+        },
+        "aiTactics": {
+          "type": "array",
+          "description": "Up to 6 manipulation tactics extracted by server-side Gemini analysis."
+        },
+        "aiActions": {
+          "type": "array",
+          "description": "Up to 4 recommended actions from server-side Gemini analysis."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "under_review", "resolved"]
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["pending", "safe", "suspicious", "scam"]
+        },
+        "reviewerNote": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "reviewedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "reporterId",
+        "reporterName",
+        "title",
+        "category",
+        "channel",
+        "senderHandle",
+        "messageText",
+        "rawUrl",
+        "normalizedUrl",
+        "domain",
+        "clusterId",
+        "screenshotUrl",
+        "warningRuleIds",
+        "warningCount",
+        "riskLevel",
+        "aiSummary",
+        "aiVerdict",
+        "aiRiskLevel",
+        "aiTactics",
+        "aiActions",
+        "status",
+        "verdict",
+        "reviewerNote",
+        "reviewedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LinkCluster": {
+      "title": "LinkCluster",
+      "description": "Grouped record aggregating campus reports that share the exact same normalized link. Contains zero PII.",
+      "type": "object",
+      "properties": {
+        "clusterId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "normalizedUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "domain": {
+          "type": "string",
+          "maxLength": 253
+        },
+        "lastCategory": {
+          "type": "string",
+          "enum": ["internship", "fee", "scholarship", "account", "housing", "other"]
+        },
+        "latestTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "reportCount": {
+          "type": "integer"
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["pending", "safe", "suspicious", "scam"]
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "clusterId",
+        "normalizedUrl",
+        "domain",
+        "lastCategory",
+        "latestTitle",
+        "reportCount",
+        "verdict",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicAlert": {
+      "title": "PublicAlert",
+      "description": "Confirmed scam or public advisory published to the campus alert board. Contains zero reporter PII.",
+      "type": "object",
+      "properties": {
+        "alertId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["internship", "fee", "scholarship", "account", "housing", "other"]
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["email", "sms", "whatsapp", "social", "web"]
+        },
+        "domain": {
+          "type": "string",
+          "maxLength": 253
+        },
+        "sanitizedUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "clusterId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "warningRuleIds": {
+          "type": "array",
+          "description": "Up to 15 matched rule IDs for warning sign explanations."
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"]
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["safe", "suspicious", "scam"]
+        },
+        "reportCount": {
+          "type": "integer"
+        },
+        "reviewerNote": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "screenshotUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "sourceReportId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "alertId",
+        "title",
+        "category",
+        "channel",
+        "domain",
+        "sanitizedUrl",
+        "clusterId",
+        "excerpt",
+        "warningRuleIds",
+        "riskLevel",
+        "verdict",
+        "reportCount",
+        "reviewerNote",
+        "screenshotUrl",
+        "sourceReportId",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Completed campus scam awareness quiz attempt owned by a student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "score", "total", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "AdminMarker" },
+      "description": "Additional authorized reviewer UIDs."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "ScamReport" },
+      "description": "Private student reports accessible only by the submitting student and reviewers/admins."
+    },
+    "/linkClusters/{clusterId}": {
+      "schema": { "$ref": "LinkCluster" },
+      "description": "Normalized URL clusters aggregating duplicate report counts across campus (zero PII)."
+    },
+    "/publicAlerts/{alertId}": {
+      "schema": { "$ref": "PublicAlert" },
+      "description": "Verified scam alerts and advisories published to the public campus alert board (zero PII)."
+    },
+    "/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "QuizAttempt" },
+      "description": "Student-owned scam awareness quiz history."
+    }
+  }
+}

@@ -1,0 +1,304 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'malathimopada7263@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidCategory(val) {
+      return val in ['internship', 'fee', 'scholarship', 'account', 'housing', 'other'];
+    }
+
+    function isValidChannel(val) {
+      return val in ['email', 'sms', 'whatsapp', 'social', 'web'];
+    }
+
+    function isValidRiskLevel(val) {
+      return val in ['low', 'medium', 'high', 'critical'];
+    }
+
+    function isValidVerdict(val) {
+      return val in ['pending', 'safe', 'suspicious', 'scam'];
+    }
+
+    function isValidReportStatus(val) {
+      return val in ['submitted', 'under_review', 'resolved'];
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list &&
+        val.size() <= maxItems &&
+        (val.size() == 0 || val[0] is string);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'reporterId', 'reporterName', 'title', 'category', 'channel',
+          'senderHandle', 'messageText', 'rawUrl', 'normalizedUrl', 'domain',
+          'clusterId', 'screenshotUrl', 'warningRuleIds', 'warningCount',
+          'riskLevel', 'aiSummary', 'aiVerdict', 'aiRiskLevel', 'aiTactics',
+          'aiActions', 'status', 'verdict', 'reviewerNote', 'reviewedByUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'reporterId', 'reporterName', 'title', 'category', 'channel',
+          'senderHandle', 'messageText', 'rawUrl', 'normalizedUrl', 'domain',
+          'clusterId', 'screenshotUrl', 'warningRuleIds', 'warningCount',
+          'riskLevel', 'aiSummary', 'aiVerdict', 'aiRiskLevel', 'aiTactics',
+          'aiActions', 'status', 'verdict', 'reviewerNote', 'reviewedByUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.reporterId) &&
+        isValidString(data.reporterName, 1, 100) &&
+        isValidString(data.title, 4, 140) &&
+        isValidCategory(data.category) &&
+        isValidChannel(data.channel) &&
+        isValidString(data.senderHandle, 0, 200) &&
+        isValidString(data.messageText, 0, 5000) &&
+        isValidString(data.rawUrl, 0, 500) &&
+        isValidString(data.normalizedUrl, 0, 500) &&
+        isValidString(data.domain, 0, 253) &&
+        isValidString(data.clusterId, 0, 128) &&
+        data.clusterId.matches('^(|[a-zA-Z0-9_\\-]+)$') &&
+        isValidString(data.screenshotUrl, 0, 500) &&
+        isValidStringList(data.warningRuleIds, 15) &&
+        data.warningCount is int && data.warningCount >= 0 && data.warningCount <= 15 &&
+        isValidRiskLevel(data.riskLevel) &&
+        isValidString(data.aiSummary, 0, 1200) &&
+        data.aiVerdict in ['', 'safe', 'suspicious', 'scam'] &&
+        data.aiRiskLevel in ['', 'low', 'medium', 'high', 'critical'] &&
+        isValidStringList(data.aiTactics, 6) &&
+        isValidStringList(data.aiActions, 4) &&
+        isValidReportStatus(data.status) &&
+        isValidVerdict(data.verdict) &&
+        isValidString(data.reviewerNote, 0, 800) &&
+        isValidString(data.reviewedByUid, 0, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCluster(data) {
+      return data.keys().hasAll([
+          'clusterId', 'normalizedUrl', 'domain', 'lastCategory',
+          'latestTitle', 'reportCount', 'verdict', 'isPublic',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'clusterId', 'normalizedUrl', 'domain', 'lastCategory',
+          'latestTitle', 'reportCount', 'verdict', 'isPublic',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.clusterId) &&
+        isValidString(data.normalizedUrl, 1, 500) &&
+        isValidString(data.domain, 1, 253) &&
+        isValidCategory(data.lastCategory) &&
+        isValidString(data.latestTitle, 1, 140) &&
+        data.reportCount is int && data.reportCount >= 1 && data.reportCount <= 100000 &&
+        isValidVerdict(data.verdict) &&
+        data.isPublic is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAlert(data) {
+      return data.keys().hasAll([
+          'alertId', 'title', 'category', 'channel', 'domain',
+          'sanitizedUrl', 'clusterId', 'excerpt', 'warningRuleIds',
+          'riskLevel', 'verdict', 'reportCount', 'reviewerNote',
+          'screenshotUrl', 'sourceReportId', 'isPublished',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'alertId', 'title', 'category', 'channel', 'domain',
+          'sanitizedUrl', 'clusterId', 'excerpt', 'warningRuleIds',
+          'riskLevel', 'verdict', 'reportCount', 'reviewerNote',
+          'screenshotUrl', 'sourceReportId', 'isPublished',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.alertId) &&
+        isValidString(data.title, 4, 140) &&
+        isValidCategory(data.category) &&
+        isValidChannel(data.channel) &&
+        isValidString(data.domain, 0, 253) &&
+        isValidString(data.sanitizedUrl, 0, 500) &&
+        isValidString(data.clusterId, 0, 128) &&
+        isValidString(data.excerpt, 0, 600) &&
+        isValidStringList(data.warningRuleIds, 15) &&
+        isValidRiskLevel(data.riskLevel) &&
+        data.verdict in ['safe', 'suspicious', 'scam'] &&
+        data.reportCount is int && data.reportCount >= 1 && data.reportCount <= 100000 &&
+        isValidString(data.reviewerNote, 0, 800) &&
+        isValidString(data.screenshotUrl, 0, 500) &&
+        isValidString(data.sourceReportId, 0, 128) &&
+        data.isPublished is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.keys().hasAll(['userId', 'score', 'total', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'score', 'total', 'createdAt']) &&
+        isValidId(data.userId) &&
+        data.score is int && data.score >= 0 && data.score <= 20 &&
+        data.total is int && data.total >= 1 && data.total <= 20 &&
+        data.score <= data.total &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (
+        existing().reporterId == request.auth.uid || isAdmin()
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.reporterId == request.auth.uid);
+
+      allow create: if isVerifiedUser() &&
+        isValidId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().reporterId == request.auth.uid &&
+        incoming().status == 'submitted' &&
+        incoming().verdict == 'pending' &&
+        incoming().reviewerNote == '' &&
+        incoming().reviewedByUid == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(reportId) &&
+        isValidReport(incoming()) &&
+        isAdmin() &&
+        incoming().reporterId == existing().reporterId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'verdict', 'reviewerNote', 'reviewedByUid', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(reportId) && isVerifiedUser() && (
+        isAdmin() || (existing().reporterId == request.auth.uid && existing().status == 'submitted')
+      );
+    }
+
+    match /linkClusters/{clusterId} {
+      allow get: if isValidId(clusterId) && (existing().isPublic == true || isSignedIn());
+      allow list: if resource.data.isPublic == true || isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(clusterId) &&
+        isValidCluster(incoming()) &&
+        incoming().clusterId == clusterId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            incoming().reportCount == 1 &&
+            incoming().verdict == 'pending' &&
+            incoming().isPublic == false
+          )
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(clusterId) &&
+        isValidCluster(incoming()) &&
+        incoming().clusterId == existing().clusterId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action: Admin updates verdict/visibility
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['verdict', 'isPublic', 'latestTitle', 'lastCategory', 'reportCount', 'updatedAt'])) ||
+          // Action: Student increments report count when submitting matching URL
+          (
+            incoming().normalizedUrl == existing().normalizedUrl &&
+            incoming().domain == existing().domain &&
+            incoming().reportCount == existing().reportCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['reportCount', 'lastCategory', 'latestTitle', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(clusterId) && isAdmin();
+    }
+
+    match /publicAlerts/{alertId} {
+      allow get: if isValidId(alertId) && (existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(alertId) &&
+        isValidAlert(incoming()) &&
+        incoming().alertId == alertId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(alertId) &&
+        isValidAlert(incoming()) &&
+        incoming().alertId == existing().alertId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'channel', 'domain', 'sanitizedUrl',
+          'clusterId', 'excerpt', 'warningRuleIds', 'riskLevel',
+          'verdict', 'reportCount', 'reviewerNote', 'screenshotUrl',
+          'isPublished', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(alertId) && isAdmin();
+    }
+
+    match /quizAttempts/{attemptId} {
+      allow get: if isValidId(attemptId) && isSignedIn() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isVerifiedUser() &&
+        isValidId(attemptId) &&
+        isValidQuizAttempt(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+  }
+}
